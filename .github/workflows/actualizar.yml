@@ -1,0 +1,60 @@
+name: Actualizar y publicar el mapa
+
+on:
+  schedule:
+    - cron: '17 */6 * * *' # cada 6 horas; GitHub puede demorarlo
+  push:
+    branches: [main]
+  workflow_dispatch: # botón "Run workflow"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: mapa
+  cancel-in-progress: false
+
+jobs:
+  mapa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      # Si una fuente falla, el mapa se publica igual con los últimos datos correctos.
+      - name: Traer los datos de IMA y CETESB
+        id: datos
+        continue-on-error: true
+        run: node actualizar.mjs
+
+      - name: Guardar los datos nuevos
+        run: |
+          if ! git diff --quiet -- index.html; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Actualizar datos" -- index.html
+            git push
+          fi
+
+      - name: Preparar la página
+        run: mkdir _site && cp index.html _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Publicar
+        id: publicar
+        uses: actions/deploy-pages@v5
+
+      - name: Avisar si falló una fuente
+        if: steps.datos.outcome == 'failure'
+        run: |
+          echo "::error::Una fuente no se pudo actualizar. El detalle está en el paso 'Traer los datos'."
+          exit 1
