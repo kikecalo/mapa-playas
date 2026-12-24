@@ -7,3 +7,4 @@ Mapa interactivo de puntos aptos y no aptos para bañarse, elaborado por NORTE E
 - **Base cartográfica:** OpenFreeMap, OpenMapTiles y OpenStreetMap
 
 La clasificación mide contaminación fecal. No evalúa oleaje, corrientes ni otros riesgos. Antes de ir, consultá la fuente oficial.
+Actualizado en diciembre de 2026.
